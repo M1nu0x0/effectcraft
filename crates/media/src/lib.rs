@@ -40,6 +40,14 @@ pub use filmcraft_codecs::{GopStats, gop_stats};
 pub use pool::{DEFAULT_BUDGET, MediaPool, PoolStats};
 pub use probe::{DEFAULT_SEQUENCE_RATE, probe, probe_bytes, probe_model, probe_noting};
 
+/// Fork only (`videotoolbox` branch): put VideoToolbox in front of the software decoders, for the
+/// H.264 and HEVC streams it takes (repeated calls are harmless). A stream it declines, or a decoder
+/// that fails mid-stream, goes on in software.
+pub fn register_hardware_decoders() {
+    #[cfg(target_os = "macos")]
+    let _ = filmcraft_platform::register();
+}
+
 /// Errors from probing or decoding footage.
 #[derive(Clone, Debug, thiserror::Error)]
 pub enum MediaError {

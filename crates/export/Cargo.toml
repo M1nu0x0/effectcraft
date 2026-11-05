@@ -26,6 +26,9 @@ web-time = { workspace = true }
 thiserror = { workspace = true }
 log = { workspace = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+filmcraft-platform = { workspace = true }
+
 [dev-dependencies]
 exr = { workspace = true }
 gif = { workspace = true }

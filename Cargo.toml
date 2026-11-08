@@ -113,7 +113,8 @@ filmcraft-media = { git = "https://github.com/storytold/filmcraft", rev = "e7345
 filmcraft-frame = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
 filmcraft-color = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
 filmcraft-time = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-# Fork only: VideoToolbox decode (crates/media) and encode (crates/export). Keep at the same rev as the rest.
+# Fork only: VideoToolbox (macOS) and Media Foundation / NVENC (Windows) decode (crates/media) and encode
+# (crates/export). Keep at the same rev as the rest.
 filmcraft-platform = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
 # timeline interchange (EDL, FCP7 XML, FCPXML, OTIO) for Premiere Pro interop (crates/interchange only)
 filmcraft-interchange = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }

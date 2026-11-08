@@ -57,5 +57,5 @@ craft-audio = { workspace = true, features = ["aac-encode", "flac-encode"] }
 # APV import parity fixtures use the existing shared encoder.
 craft-video = { workspace = true, features = ["apv-encode"] }
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 filmcraft-platform = { workspace = true }

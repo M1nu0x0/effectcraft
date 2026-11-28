@@ -47,7 +47,10 @@ use craft_media_source::{
 };
 use craft_time::{FrameRate, Tick};
 use craft_video::frame::{ColorFamily, ColorTags, Plane, Samples, Subsampling, VideoFrame as DecodedVideoFrame};
-use craft_video::{TrackDecoder, TrackDecoderOptions, VideoError, prores};
+use craft_video::{TrackDecoderOptions, VideoError, prores};
+
+// Fork only (`videotoolbox` branch): hardware first for H.264 / HEVC.
+use crate::hardware::TrackDecoder;
 
 mod raw_avi;
 use raw_avi::RawAvi;

@@ -1,6 +1,20 @@
 # `videotoolbox` 포크 브랜치
 
-업스트림 릴리즈에 하드웨어 가속(macOS는 VideoToolbox, Windows는 NVENC와 Media Foundation)을 얹은 개인 사용 포크입니다. 공식 릴리즈에 하드웨어 가속이 들어올 때까지 씁니다. 릴리즈 머지, 설치, 실험 절차는 ArtCraft 워크스페이스의 `AGENTS.md`에 있습니다.
+업스트림 릴리즈에 하드웨어 가속(macOS는 VideoToolbox, Windows는 NVENC와 Media Foundation)을 얹은 개인 사용 포크입니다. 공식 릴리즈에 하드웨어 가속이 들어올 때까지 씁니다. 릴리즈 반영, 설치, 실험 절차는 ArtCraft 워크스페이스의 `AGENTS.md`에 있습니다.
+
+## 디코딩 경로
+
+`v0.25.0`부터 업스트림은 MP4·MKV 등의 영상을 `craft_video::TrackDecoder`로 디코딩합니다(`crates/media/src/craft_source.rs`). `filmcraft_codecs`는 `craft_source`가 받지 않는 파일의 fallback으로만 남았고, `filmcraft_platform::register()`가 등록하는 하드웨어 디코더는 그 fallback에서만 쓰입니다.
+
+| 구간 | 코드 | 받는 작업 |
+| - | - | - |
+| 주 경로 | `crates/media/src/hardware.rs`의 `TrackDecoder`. `craft_source.rs`는 import 한 줄만 바꿉니다 | `avcC`·`hvcC`가 있는 H.264·HEVC 트랙. `filmcraft_platform::videotoolbox_factory`(Windows는 `media_foundation_factory`)가 만드는 디코더를 씁니다 |
+| fallback 경로 | `register_hardware_decoders` → `filmcraft_platform::register()` | `craft_source`가 받지 않아 `filmcraft_codecs`로 여는 파일 |
+
+- 하드웨어가 거절한 트랙과 그 밖의 코덱은 공식 빌드와 같은 `craft_video::TrackDecoder`로 디코딩합니다.
+- 디코딩 도중 하드웨어가 실패하면 FilmCraft의 `HybridDecoder`가 FilmCraft 소프트웨어 디코더로 넘깁니다. 이 디코더도 `craft_video`의 H.264·HEVC 디코더를 씁니다.
+- 색 태그와 SAR은 소프트웨어 디코더처럼 SPS의 VUI에서 읽습니다. 레코드의 첫 SPS만 읽으므로, 스트림 중간에 VUI가 다른 SPS로 바뀌면 첫 SPS 값이 남습니다.
+- `cargo test -p effectcraft-media --lib hardware`가 VideoToolbox 출력과 소프트웨어 출력을 샘플 단위로 비교합니다. 하드웨어 디코더가 없는 머신에서는 비교 없이 끝납니다.
 
 ## Windows
 
@@ -9,7 +23,7 @@
 | 구간 | 코드 | 받는 작업 |
 | - | - | - |
 | 인코딩 | `crates/export/src/hardware_windows.rs` → `filmcraft_platform::nvenc` | NVIDIA GPU와 드라이버가 있을 때 H.264 High, HEVC Main(8비트, BT.709, 비트레이트 모드) |
-| 디코딩 | `crates/media/src/lib.rs`의 `register_hardware_decoders` → `filmcraft_platform::register()` | Media Foundation(D3D11/DXVA)이 받는 스트림 |
+| 디코딩 | [디코딩 경로](#디코딩-경로)와 같습니다. `media_foundation_factory`를 씁니다 | Media Foundation(D3D11/DXVA)이 받는 스트림 |
 
 - 소프트웨어로 넘기는 작업은 HEVC Main 10, 품질 모드, BT.709가 아닌 출력 색공간, 홀수 크기, NVENC가 세션을 열지 못한 경우입니다. `NVENC declined`가 `warn` 로그로 남습니다.
 - B-프레임은 쓰지 않습니다. pts와 dts가 같아 편집 목록이 필요 없습니다.
@@ -72,12 +86,12 @@
 6. 고정 커밋에서 브랜치를 땁니다: `git worktree add ../FilmCraft-VideoToolBox -b videotoolbox <rev>`. FilmCraft `main`에서 따지 않습니다. 2026-11-06 기준 `main`이 고정 커밋보다 1578커밋 앞서 있어 관련 없는 변경이 함께 들어옵니다.
 7. 루트 `Cargo.toml`의 `[patch."https://github.com/storytold/filmcraft"]` 구역으로 연결합니다. 업스트림의 rev 줄은 그대로 둡니다. 루트가 쓰는 `filmcraft-*` 크레이트 전부를 포크의 같은 커밋으로 돌립니다. 일부만 돌리면 FilmCraft 타입이 두 벌이 되어 빌드가 깨질 것으로 봅니다. 이 연결 방식은 아직 시험하지 않았습니다.
 
-## 릴리즈 머지와의 관계
+## 릴리즈 반영과의 관계
 
 - FilmCraft 포크가 없으면 추가 작업이 없습니다.
-- FilmCraft 포크가 있으면 머지한 릴리즈의 `filmcraft-*` rev를 확인합니다. 바뀌었으면 새 rev를 FilmCraft 쪽 `videotoolbox`에 먼저 머지하고 `[patch]`의 rev를 갱신합니다.
-- `v0.19.0`부터 `v0.21.1`까지 rev는 `09aaf9bf`로 같았습니다. 다만 한 번 움직이면 차이가 클 수 있습니다.
+- FilmCraft 포크가 있으면 반영한 릴리즈의 `filmcraft-*` rev를 확인합니다. 바뀌었으면 새 rev를 FilmCraft 쪽 `videotoolbox`에 먼저 반영하고 `[patch]`의 rev를 갱신합니다.
+- `v0.19.0`부터 `v0.21.1`까지 rev는 `09aaf9bf`로 같았습니다. `v0.25.1`은 `e7345f6e`입니다.
 
 ## 현재 상태
 
-2026-11-08 기준 `M1nu0x0/filmcraft`는 없습니다. 이 브랜치는 수정하지 않은 `storytold/filmcraft`의 `d5ead4ba`(`v0.22.0`)를 씁니다.
+2026-11-29 기준 `M1nu0x0/filmcraft`는 없습니다. 이 브랜치는 수정하지 않은 `storytold/filmcraft`의 `e7345f6e`(`v0.25.1`)를 씁니다.

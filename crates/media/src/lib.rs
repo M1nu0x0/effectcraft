@@ -25,6 +25,7 @@ mod exr_index;
 mod exr_planes;
 mod exr_read;
 mod gif_anim;
+mod hardware;
 mod layered;
 mod localize;
 pub use layered::vector_doc;
@@ -46,6 +47,7 @@ pub use probe::{DEFAULT_SEQUENCE_RATE, probe, probe_bytes, probe_model, probe_no
 pub fn register_hardware_decoders() {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     let _ = filmcraft_platform::register();
+    hardware::enable();
 }
 
 /// Errors from probing or decoding footage.
